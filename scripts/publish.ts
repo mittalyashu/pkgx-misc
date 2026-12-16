@@ -5,6 +5,7 @@ import { TARGETS } from "./build.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const OUTPUT_ROOT = join(ROOT, "dist", "npm");
+const NPM_CLI = process.env.NPM_CLI ?? "npm";
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const publishArgs = args.filter((arg) => arg !== "--dry-run");
@@ -24,14 +25,7 @@ async function run(command: string[], cwd = ROOT): Promise<void> {
 
 async function publish(directory: string): Promise<void> {
   await run(
-    [
-      process.execPath,
-      "publish",
-      "--access",
-      "public",
-      ...(dryRun ? ["--dry-run"] : []),
-      ...publishArgs,
-    ],
+    [NPM_CLI, "publish", "--access", "public", ...(dryRun ? ["--dry-run"] : []), ...publishArgs],
     directory,
   );
 }

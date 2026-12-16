@@ -62,8 +62,9 @@ bun run publish:npm
 
 Publishing also runs automatically on `v*` tag pushes through
 `.github/workflows/publish.yml`. The tag must match the `package.json` version
-(for example `v0.0.1`), and an npm publish token must be stored as the
-`NPM_TOKEN` repository secret.
+(for example `v0.0.1`). The workflow authenticates with npm's
+[trusted publishing](https://docs.npmjs.com/trusted-publishers) (GitHub Actions
+OIDC), so no npm token is stored in the repository.
 
 ## License
 

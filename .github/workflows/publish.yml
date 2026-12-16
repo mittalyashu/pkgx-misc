@@ -11,9 +11,25 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Check npm CLI version
+        run: |
+          node --version
+          npm --version
+          node -e 'const [major, minor, patch] = process.argv[1].split(".").map(Number); const ok = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1))); if (!ok) { console.error("npm CLI >= 11.5.1 is required for trusted publishing"); process.exit(1); }' "$(npm --version)"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -36,5 +52,3 @@ jobs:
 
       - name: Publish to npm
         run: bun run publish:npm
-        env:
-          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
