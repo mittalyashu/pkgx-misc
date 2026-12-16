@@ -3,17 +3,49 @@
   "version": "0.0.1",
   "description": "pkgx companion CLI with `upgrade` and `outdated` commands",
   "license": "MIT",
+  "author": "Yashu Mittal",
+  "homepage": "https://github.com/mittalyashu/pkgx-misc#readme",
+  "bugs": {
+    "url": "https://github.com/mittalyashu/pkgx-misc/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mittalyashu/pkgx-misc.git"
+  },
+  "keywords": [
+    "pkgx"
+  ],
   "type": "module",
   "bin": {
-    "pkgx-misc": "./src/index.ts"
+    "pkgx-misc": "./bin/pkgx-misc.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "pkgx-misc-darwin-arm64": "0.0.1",
+    "pkgx-misc-darwin-x64": "0.0.1",
+    "pkgx-misc-linux-arm64": "0.0.1",
+    "pkgx-misc-linux-x64": "0.0.1",
+    "pkgx-misc-windows-x64": "0.0.1"
   },
   "scripts": {
     "start": "bun src/index.ts",
-    "lint": "oxlint src test",
-    "format": "oxlint format"
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src test scripts",
+    "format": "oxfmt src test scripts",
+    "check": "bun run lint && bun run typecheck && bun test",
+    "prepublishOnly": "bun run check",
+    "publish:npm": "bun scripts/publish.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "oxlint": "^1.98.0"
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.0.2"
   }
 }
