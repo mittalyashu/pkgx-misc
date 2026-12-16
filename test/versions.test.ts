@@ -1,0 +1,67 @@
+import { describe, expect, test } from "bun:test";
+import {
+  compareVersions,
+  isStableVersion,
+  isValidVersion,
+  maxVersion,
+} from "../src/lib/versions.ts";
+
+describe("isValidVersion", () => {
+  test.each(["1.0.0", "0.0.1", "10.20.30", "1.2.3-beta.1", "1.2.3+build.5", "1.2.3-rc.1+sha.abc"])(
+    "accepts %s",
+    (version) => {
+      expect(isValidVersion(version)).toBe(true);
+    },
+  );
+
+  test.each(["", "1", "1.2", "v1.2.3", "1.2.3.4", "latest", "1.2.x", "1.2.3-"])(
+    "rejects %s",
+    (version) => {
+      expect(isValidVersion(version)).toBe(false);
+    },
+  );
+});
+
+describe("compareVersions", () => {
+  test("orders by major, minor and patch", () => {
+    expect(compareVersions("1.0.0", "2.0.0")).toBeLessThan(0);
+    expect(compareVersions("1.10.0", "1.9.0")).toBeGreaterThan(0);
+    expect(compareVersions("1.0.1", "1.0.0")).toBeGreaterThan(0);
+    expect(compareVersions("1.2.3", "1.2.3")).toBe(0);
+  });
+
+  test("treats prereleases as older than the release", () => {
+    expect(compareVersions("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+  });
+});
+
+describe("maxVersion", () => {
+  test("returns the highest version", () => {
+    expect(maxVersion(["1.0.0", "1.10.0", "1.9.9"])).toBe("1.10.0");
+  });
+
+  test("ignores invalid versions", () => {
+    expect(maxVersion(["1.0.0", "not-a-version", "2.0"])).toBe("1.0.0");
+  });
+
+  test("returns undefined when nothing is valid", () => {
+    expect(maxVersion([])).toBeUndefined();
+    expect(maxVersion(["latest", ""])).toBeUndefined();
+  });
+
+  test("accepts any iterable", () => {
+    expect(maxVersion(new Set(["0.9.0", "0.10.0"]))).toBe("0.10.0");
+  });
+});
+
+describe("isStableVersion", () => {
+  test("accepts releases", () => {
+    expect(isStableVersion("1.2.3")).toBe(true);
+    expect(isStableVersion("1.2.3+build.7")).toBe(true);
+  });
+
+  test("rejects prereleases", () => {
+    expect(isStableVersion("1.2.3-beta.1")).toBe(false);
+    expect(isStableVersion("2.0.0-rc.1")).toBe(false);
+  });
+});
