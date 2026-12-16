@@ -1,0 +1,17 @@
+{
+  "name": "pkgx-misc",
+  "version": "0.0.1",
+  "description": "pkgx companion CLI with `upgrade` and `outdated` commands",
+  "type": "module",
+  "bin": {
+    "pkgx-misc": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun src/index.ts",
+    "lint": "oxlint src"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "oxlint": "^1.98.0"
+  }
+}
