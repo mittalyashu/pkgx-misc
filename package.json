@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "bun src/index.ts",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "format": "oxlint format"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
