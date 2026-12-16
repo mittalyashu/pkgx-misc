@@ -60,6 +60,11 @@ bun run publish:npm -- --dry-run
 bun run publish:npm
 ```
 
+Publishing also runs automatically on `v*` tag pushes through
+`.github/workflows/publish.yml`. The tag must match the `package.json` version
+(for example `v0.0.1`), and an npm publish token must be stored as the
+`NPM_TOKEN` repository secret.
+
 ## License
 
 MIT
