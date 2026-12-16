@@ -2,6 +2,7 @@
   "name": "pkgx-misc",
   "version": "0.0.1",
   "description": "pkgx companion CLI with `upgrade` and `outdated` commands",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "pkgx-misc": "./src/index.ts"
