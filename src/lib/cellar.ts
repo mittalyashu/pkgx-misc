@@ -1,20 +1,31 @@
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { getArch, getDistUrl, getPkgxDir, getPlatform } from "./config.ts";
-import { isStableVersion, isValidVersion, maxVersion } from "./versions.ts";
+import {
+  compareVersions,
+  isStableVersion,
+  isValidVersion,
+  maxVersion,
+} from "./versions.ts";
 
 export interface InstalledPackage {
   project: string;
   version: string;
 }
 
+export interface InstalledProject {
+  project: string;
+  /** Every installed version of the project, sorted from oldest to newest. */
+  versions: string[];
+}
+
 /**
- * Find every installed project in the pkgx prefix along with its newest
- * installed version. Results are sorted by project name.
+ * Find every installed project in the pkgx prefix along with all of its
+ * installed versions. Results are sorted by project name.
  */
-export async function listInstalledPackages(): Promise<InstalledPackage[]> {
+export async function listInstalledProjects(): Promise<InstalledProject[]> {
   const prefix = getPkgxDir();
-  const packages: InstalledPackage[] = [];
+  const projects: InstalledProject[] = [];
 
   async function walk(dir: string): Promise<void> {
     let entries;
@@ -46,16 +57,28 @@ export async function listInstalledPackages(): Promise<InstalledPackage[]> {
       await walk(path);
     }
 
-    const latest = maxVersion(versions);
-    if (latest !== undefined) {
+    if (versions.length > 0) {
+      versions.sort(compareVersions);
       const project = relative(prefix, dir).split(sep).join("/");
-      packages.push({ project, version: latest });
+      projects.push({ project, versions });
     }
   }
 
   await walk(prefix);
-  packages.sort((a, b) => a.project.localeCompare(b.project));
-  return packages;
+  projects.sort((a, b) => a.project.localeCompare(b.project));
+  return projects;
+}
+
+/**
+ * Find every installed project in the pkgx prefix along with its newest
+ * installed version. Results are sorted by project name.
+ */
+export async function listInstalledPackages(): Promise<InstalledPackage[]> {
+  const projects = await listInstalledProjects();
+  return projects.map(({ project, versions }) => ({
+    project,
+    version: versions[versions.length - 1],
+  }));
 }
 
 /**

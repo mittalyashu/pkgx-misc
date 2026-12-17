@@ -15,6 +15,24 @@ export function compareVersions(a: string, b: string): number {
   return Bun.semver.order(a, b);
 }
 
+export interface ParsedVersion {
+  major: number;
+  minor: number;
+  patch: number;
+}
+
+export function parseVersion(version: string): ParsedVersion | undefined {
+  if (!isValidVersion(version)) return undefined;
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!match) return undefined;
+
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+  };
+}
+
 export function maxVersion(versions: Iterable<string>): string | undefined {
   let max: string | undefined;
 
