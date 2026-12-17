@@ -4,6 +4,7 @@ import {
   isStableVersion,
   isValidVersion,
   maxVersion,
+  parseVersion,
 } from "../src/lib/versions.ts";
 
 describe("isValidVersion", () => {
@@ -32,6 +33,22 @@ describe("compareVersions", () => {
 
   test("treats prereleases as older than the release", () => {
     expect(compareVersions("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+  });
+});
+
+describe("parseVersion", () => {
+  test("parses major, minor, and patch components", () => {
+    expect(parseVersion("13.7.2")).toEqual({ major: 13, minor: 7, patch: 2 });
+    expect(parseVersion("1.2.3-beta.1")).toEqual({
+      major: 1,
+      minor: 2,
+      patch: 3,
+    });
+  });
+
+  test("returns undefined for invalid versions", () => {
+    expect(parseVersion("1.2")).toBeUndefined();
+    expect(parseVersion("latest")).toBeUndefined();
   });
 });
 
