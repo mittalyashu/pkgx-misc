@@ -56,7 +56,7 @@ if ! git check-ref-format "refs/tags/$NEW_TAG" 2>/dev/null; then
   echo "error: invalid tag name: $NEW_TAG" >&2
   exit 1
 fi
-but
+
 if git rev-parse -q --verify "refs/tags/$NEW_TAG" >/dev/null; then
   echo "error: tag '$NEW_TAG' already exists; refusing to overwrite it" >&2
   exit 1
