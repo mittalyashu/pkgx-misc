@@ -50,12 +50,12 @@ describe("findPrunableProjects", () => {
     expect(await findPrunableProjects()).toEqual([
       {
         project: "bar.org/tool",
-        keep: "2.1.0",
+        keep: ["2.1.0"],
         prune: ["2.0.0"],
       },
       {
         project: "foo.com",
-        keep: "2.0.0",
+        keep: ["2.0.0"],
         prune: ["1.9.0", "1.10.0"],
       },
     ]);
@@ -64,6 +64,95 @@ describe("findPrunableProjects", () => {
   test("returns an empty list when nothing has multiple versions", async () => {
     await seedCellar(cellar, { "foo.com": ["1.0.0"], "bar.org": ["2.0.0"] });
     expect(await findPrunableProjects()).toEqual([]);
+  });
+
+  test("keeps newest stable alongside newest prerelease by default", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
+    });
+
+    expect(await findPrunableProjects()).toEqual([
+      {
+        project: "foo.com",
+        keep: ["1.1.0", "2.0.0-beta.1"],
+        prune: ["1.0.0"],
+      },
+    ]);
+  });
+
+  test("returns nothing when only one stable and one newer prerelease are installed", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "2.0.0-beta.1"],
+    });
+
+    expect(await findPrunableProjects()).toEqual([]);
+  });
+
+  test("prunes stable versions when allowPrerelease is true", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
+      "bar.org": ["1.0.0", "2.0.0-beta.1"],
+    });
+
+    expect(await findPrunableProjects({ allowPrerelease: true })).toEqual([
+      {
+        project: "bar.org",
+        keep: ["2.0.0-beta.1"],
+        prune: ["1.0.0"],
+      },
+      {
+        project: "foo.com",
+        keep: ["2.0.0-beta.1"],
+        prune: ["1.0.0", "1.1.0"],
+      },
+    ]);
+  });
+
+  test("prunes older prereleases when only prereleases or a newer stable are installed", async () => {
+    await seedCellar(cellar, {
+      "only-pre.dev": ["2.0.0-beta.1", "2.0.0-beta.2"],
+      "same-release.dev": ["1.1.0-beta.1", "1.1.0"],
+      "newer-stable.dev": ["1.0.0", "1.1.0-beta.1", "1.2.0"],
+    });
+
+    expect(await findPrunableProjects()).toEqual([
+      {
+        project: "newer-stable.dev",
+        keep: ["1.2.0"],
+        prune: ["1.0.0", "1.1.0-beta.1"],
+      },
+      {
+        project: "only-pre.dev",
+        keep: ["2.0.0-beta.2"],
+        prune: ["2.0.0-beta.1"],
+      },
+      {
+        project: "same-release.dev",
+        keep: ["1.1.0"],
+        prune: ["1.1.0-beta.1"],
+      },
+    ]);
+  });
+
+  test("breaks build-metadata ties deterministically regardless of creation order", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0+a", "1.0.0+b"] });
+    expect(await findPrunableProjects()).toEqual([
+      {
+        project: "foo.com",
+        keep: ["1.0.0+b"],
+        prune: ["1.0.0+a"],
+      },
+    ]);
+
+    await removeDir(cellar);
+    await seedCellar(cellar, { "foo.com": ["1.0.0+b", "1.0.0+a"] });
+    expect(await findPrunableProjects()).toEqual([
+      {
+        project: "foo.com",
+        keep: ["1.0.0+b"],
+        prune: ["1.0.0+a"],
+      },
+    ]);
   });
 });
 
@@ -112,6 +201,34 @@ describe("pruneProject", () => {
     expect(await readlink(join(projectDir, "v1.3"))).toBe("v1.3.0");
     expect(await readlink(join(projectDir, "v2"))).toBe("v2.0.0");
     expect(await readlink(join(projectDir, "v2.0"))).toBe("v2.0.0");
+  });
+
+  test("rebuilds aliases from both kept versions when newest is a prerelease", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
+    });
+
+    const [target] = await findPrunableProjects();
+    expect(await pruneProject(target)).toEqual({
+      removed: ["1.0.0"],
+      errors: [],
+    });
+
+    const projectDir = join(cellar, "foo.com");
+    expect((await readdir(projectDir)).sort()).toEqual([
+      "v*",
+      "v1",
+      "v1.1",
+      "v1.1.0",
+      "v2",
+      "v2.0",
+      "v2.0.0-beta.1",
+    ]);
+    expect(await readlink(join(projectDir, "v*"))).toBe("v2.0.0-beta.1");
+    expect(await readlink(join(projectDir, "v1"))).toBe("v1.1.0");
+    expect(await readlink(join(projectDir, "v1.1"))).toBe("v1.1.0");
+    expect(await readlink(join(projectDir, "v2"))).toBe("v2.0.0-beta.1");
+    expect(await readlink(join(projectDir, "v2.0"))).toBe("v2.0.0-beta.1");
   });
 });
 

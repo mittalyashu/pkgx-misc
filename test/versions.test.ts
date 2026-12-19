@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  compareVersionOrder,
   compareVersions,
   isStableVersion,
   isValidVersion,
@@ -36,6 +37,20 @@ describe("compareVersions", () => {
   });
 });
 
+describe("compareVersionOrder", () => {
+  test("orders by semver precedence for normal versions", () => {
+    expect(compareVersionOrder("1.0.0", "2.0.0")).toBeLessThan(0);
+    expect(compareVersionOrder("1.10.0", "1.9.0")).toBeGreaterThan(0);
+    expect(compareVersionOrder("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+  });
+
+  test("breaks build-metadata ties deterministically", () => {
+    expect(compareVersionOrder("1.0.0+a", "1.0.0+b")).toBeLessThan(0);
+    expect(compareVersionOrder("1.0.0+b", "1.0.0+a")).toBeGreaterThan(0);
+    expect(compareVersionOrder("1.0.0+a", "1.0.0+a")).toBe(0);
+  });
+});
+
 describe("parseVersion", () => {
   test("parses major, minor, and patch components", () => {
     expect(parseVersion("13.7.2")).toEqual({ major: 13, minor: 7, patch: 2 });
@@ -68,6 +83,11 @@ describe("maxVersion", () => {
 
   test("accepts any iterable", () => {
     expect(maxVersion(new Set(["0.9.0", "0.10.0"]))).toBe("0.10.0");
+  });
+
+  test("returns the same result for build-metadata variants regardless of input order", () => {
+    expect(maxVersion(["1.0.0+a", "1.0.0+b"])).toBe("1.0.0+b");
+    expect(maxVersion(["1.0.0+b", "1.0.0+a"])).toBe("1.0.0+b");
   });
 });
 

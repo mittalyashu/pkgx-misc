@@ -97,6 +97,16 @@ describe("listInstalledProjects", () => {
       { project: "zeta.dev", versions: ["0.1.0"] },
     ]);
   });
+
+  test("sorts build-metadata variants deterministically", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0+b", "1.0.0+a"],
+    });
+
+    expect(await listInstalledProjects()).toEqual([
+      { project: "foo.com", versions: ["1.0.0+a", "1.0.0+b"] },
+    ]);
+  });
 });
 
 describe("fetchLatestVersion", () => {

@@ -83,6 +83,7 @@ describe("pkgx-misc", () => {
     expect(stdout).toContain("Usage: pkgx-misc prune [options]");
     expect(stdout).toContain("-i, --interactive");
     expect(stdout).toContain("-d, --dry-run");
+    expect(stdout).toContain("--allow-prerelease");
     expect(stdout).toContain("-h, --help");
   });
 

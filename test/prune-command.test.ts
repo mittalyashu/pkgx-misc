@@ -178,4 +178,93 @@ describe("pkgx-misc prune", () => {
     expect(stderr).toBe("");
     expect(stdout.trim()).toBe("No packages to prune.");
   });
+
+  test("keeps newest stable alongside newest prerelease by default", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
+    });
+
+    const { stdout, stderr, code } = await runCli(["prune"], env());
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout.trimEnd().split("\n")).toEqual([
+      "pruning foo.com 1.0.0 (keeping 1.1.0, 2.0.0-beta.1)",
+      "pruned foo.com (kept 1.1.0, 2.0.0-beta.1)",
+    ]);
+
+    const projectDir = join(cellar, "foo.com");
+    expect((await readdir(projectDir)).sort()).toEqual([
+      "v*",
+      "v1",
+      "v1.1",
+      "v1.1.0",
+      "v2",
+      "v2.0",
+      "v2.0.0-beta.1",
+    ]);
+    expect(await readlink(join(projectDir, "v*"))).toBe("v2.0.0-beta.1");
+    expect(await readlink(join(projectDir, "v1"))).toBe("v1.1.0");
+    expect(await readlink(join(projectDir, "v1.1"))).toBe("v1.1.0");
+    expect(await readlink(join(projectDir, "v2"))).toBe("v2.0.0-beta.1");
+    expect(await readlink(join(projectDir, "v2.0"))).toBe("v2.0.0-beta.1");
+  });
+
+  test("prunes nothing by default when only one stable and one prerelease are installed", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "2.0.0-beta.1"],
+    });
+
+    const { stdout, stderr, code } = await runCli(["prune"], env());
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout.trim()).toBe("No packages to prune.");
+    expect(existsSync(join(cellar, "foo.com", "v1.0.0"))).toBe(true);
+    expect(existsSync(join(cellar, "foo.com", "v2.0.0-beta.1"))).toBe(true);
+  });
+
+  test("--allow-prerelease removes stable versions when newest is a prerelease", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "2.0.0-beta.1"],
+    });
+
+    const { stdout, stderr, code } = await runCli(["prune", "--allow-prerelease"], env());
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout.trimEnd().split("\n")).toEqual([
+      "pruning foo.com 1.0.0 (keeping 2.0.0-beta.1)",
+      "pruned foo.com (kept 2.0.0-beta.1)",
+    ]);
+
+    const projectDir = join(cellar, "foo.com");
+    expect((await readdir(projectDir)).sort()).toEqual([
+      "v*",
+      "v2",
+      "v2.0",
+      "v2.0.0-beta.1",
+    ]);
+    expect(await readlink(join(projectDir, "v*"))).toBe("v2.0.0-beta.1");
+  });
+
+  test.each(["--dry-run", "-d"])(
+    "%s formats two kept versions without changing the cellar",
+    async (flag) => {
+      await seedCellar(cellar, {
+        "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
+      });
+
+      const { stdout, stderr, code } = await runCli(["prune", flag], env());
+
+      expect(code).toBe(0);
+      expect(stderr).toBe("");
+      expect(stdout.trim()).toBe("would prune foo.com 1.0.0 (keeping 1.1.0, 2.0.0-beta.1)");
+      expect((await readdir(join(cellar, "foo.com"))).sort()).toEqual([
+        "v1.0.0",
+        "v1.1.0",
+        "v2.0.0-beta.1",
+      ]);
+    },
+  );
 });
