@@ -2,12 +2,17 @@ import { readdir, readlink, rm, symlink, unlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { listInstalledProjects } from "./cellar.ts";
 import { getPkgxDir } from "./config.ts";
-import { compareVersions, isValidVersion, parseVersion } from "./versions.ts";
+import {
+  compareVersionOrder,
+  isStableVersion,
+  isValidVersion,
+  parseVersion,
+} from "./versions.ts";
 
 export interface PrunableProject {
   project: string;
-  /** Newest installed version; older versions will be pruned. */
-  keep: string;
+  /** Installed versions to keep, sorted from oldest to newest. */
+  keep: string[];
   /** Installed versions to remove, sorted from oldest to newest. */
   prune: string[];
 }
@@ -19,20 +24,38 @@ export interface PruneResult {
 
 const ALIAS_PATTERN = /^v(?:\*|\d+(?:\.\d+)?)$/;
 
-/**
- * Find installed projects that have more than one version installed. Results
- * are sorted by project name.
- */
-export async function findPrunableProjects(): Promise<PrunableProject[]> {
-  const installed = await listInstalledProjects();
+export interface FindPrunableOptions {
+  allowPrerelease?: boolean;
+}
 
-  return installed
-    .filter((pkg) => pkg.versions.length > 1)
-    .map((pkg) => ({
-      project: pkg.project,
-      keep: pkg.versions[pkg.versions.length - 1],
-      prune: pkg.versions.slice(0, -1),
-    }));
+/**
+ * Find installed projects that have prunable older versions. Results are
+ * sorted by project name.
+ */
+export async function findPrunableProjects(
+  options: FindPrunableOptions = {},
+): Promise<PrunableProject[]> {
+  const installed = await listInstalledProjects();
+  const prunable: PrunableProject[] = [];
+
+  for (const pkg of installed) {
+    const newest = pkg.versions[pkg.versions.length - 1];
+    const newestStable = pkg.versions.findLast(isStableVersion);
+
+    const keepDual =
+      !options.allowPrerelease && !isStableVersion(newest) && newestStable !== undefined;
+
+    const keep = keepDual ? [newestStable, newest] : [newest];
+    const prune = keepDual
+      ? pkg.versions.filter((version) => version !== newestStable && version !== newest)
+      : pkg.versions.slice(0, -1);
+
+    if (prune.length > 0) {
+      prunable.push({ project: pkg.project, keep, prune });
+    }
+  }
+
+  return prunable;
 }
 
 /**
@@ -85,7 +108,7 @@ async function repairAliases(projectDir: string): Promise<void> {
     }
   }
 
-  versions.sort(compareVersions);
+  versions.sort(compareVersionOrder);
 
   const desired = new Map<string, string>();
   for (const version of versions) {

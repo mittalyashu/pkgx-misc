@@ -4,10 +4,11 @@ import { multiSelect } from "../lib/select.ts";
 export interface PruneOptions {
   interactive: boolean;
   dryRun: boolean;
+  allowPrerelease: boolean;
 }
 
 export async function runPrune(options: PruneOptions): Promise<number> {
-  const prunable = await findPrunableProjects();
+  const prunable = await findPrunableProjects({ allowPrerelease: options.allowPrerelease });
 
   if (prunable.length === 0) {
     console.log("No packages to prune.");
@@ -21,7 +22,7 @@ export async function runPrune(options: PruneOptions): Promise<number> {
     try {
       selected = await multiSelect(
         prunable.map((pkg) => ({
-          label: `${pkg.project}  prune ${pkg.prune.join(", ")} (keep ${pkg.keep})`,
+          label: `${pkg.project}  prune ${pkg.prune.join(", ")} (keep ${pkg.keep.join(", ")})`,
           value: pkg,
         })),
         { message: "Select packages to prune:" },
@@ -48,13 +49,14 @@ export async function runPrune(options: PruneOptions): Promise<number> {
 
   for (const pkg of targets) {
     const versions = pkg.prune.join(", ");
+    const kept = pkg.keep.join(", ");
 
     if (options.dryRun) {
-      console.log(`would prune ${pkg.project} ${versions} (keeping ${pkg.keep})`);
+      console.log(`would prune ${pkg.project} ${versions} (keeping ${kept})`);
       continue;
     }
 
-    console.log(`pruning ${pkg.project} ${versions} (keeping ${pkg.keep})`);
+    console.log(`pruning ${pkg.project} ${versions} (keeping ${kept})`);
 
     const result = await pruneProject(pkg);
     for (const error of result.errors) {
@@ -64,7 +66,7 @@ export async function runPrune(options: PruneOptions): Promise<number> {
     if (result.errors.length > 0) {
       failed = true;
     } else {
-      console.log(`pruned ${pkg.project} (kept ${pkg.keep})`);
+      console.log(`pruned ${pkg.project} (kept ${kept})`);
     }
   }
 

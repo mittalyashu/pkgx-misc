@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { getArch, getDistUrl, getPkgxDir, getPlatform } from "./config.ts";
 import {
-  compareVersions,
+  compareVersionOrder,
   isStableVersion,
   isValidVersion,
   maxVersion,
@@ -58,7 +58,7 @@ export async function listInstalledProjects(): Promise<InstalledProject[]> {
     }
 
     if (versions.length > 0) {
-      versions.sort(compareVersions);
+      versions.sort(compareVersionOrder);
       const project = relative(prefix, dir).split(sep).join("/");
       projects.push({ project, versions });
     }

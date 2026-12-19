@@ -29,12 +29,14 @@ Options:
 const PRUNE_HELP = `Usage: pkgx-misc prune [options]
 
 Remove older installed versions of packages, keeping each project's newest
-version and repairing its version aliases.
+version (and its newest stable version when the newest is a prerelease) and
+repairing its version aliases.
 
 Options:
-  -i, --interactive  Select packages to prune interactively
-  -d, --dry-run      Show what would be pruned without deleting anything
-  -h, --help         Show help
+  -i, --interactive       Select packages to prune interactively
+  -d, --dry-run           Show what would be pruned without deleting anything
+      --allow-prerelease  Also prune stable versions when the newest version is a prerelease
+  -h, --help              Show help
 `;
 
 async function main(args: string[]): Promise<number> {
@@ -81,7 +83,12 @@ async function main(args: string[]): Promise<number> {
       }
 
       const unknown = rest.filter(
-        (arg) => arg !== "-i" && arg !== "--interactive" && arg !== "-d" && arg !== "--dry-run",
+        (arg) =>
+          arg !== "-i" &&
+          arg !== "--interactive" &&
+          arg !== "-d" &&
+          arg !== "--dry-run" &&
+          arg !== "--allow-prerelease",
       );
       if (unknown.length > 0) {
         console.error(`pkgx-misc: unknown option for prune: ${unknown[0]}`);
@@ -92,6 +99,7 @@ async function main(args: string[]): Promise<number> {
       return await runPrune({
         interactive: rest.includes("-i") || rest.includes("--interactive"),
         dryRun: rest.includes("-d") || rest.includes("--dry-run"),
+        allowPrerelease: rest.includes("--allow-prerelease"),
       });
     }
     default:
