@@ -1,7 +1,7 @@
 {
   "name": "pkgx-misc",
   "version": "0.0.2",
-  "description": "pkgx companion CLI with `upgrade` and `outdated` commands",
+  "description": "pkgx companion CLI with `upgrade`, `outdated`, and `prune` commands",
   "license": "MIT",
   "author": "Yashu Mittal",
   "homepage": "https://github.com/mittalyashu/pkgx-misc#readme",

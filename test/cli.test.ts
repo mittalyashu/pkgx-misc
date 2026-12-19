@@ -11,6 +11,7 @@ describe("pkgx-misc", () => {
     expect(stdout).toContain("Usage: pkgx-misc <command>");
     expect(stdout).toContain("outdated");
     expect(stdout).toContain("upgrade");
+    expect(stdout).toContain("prune");
     expect(stdout).toContain("-h, --help");
     expect(stdout).toContain("-v, --version");
   });
@@ -72,5 +73,33 @@ describe("pkgx-misc", () => {
 
     expect(code).toBe(1);
     expect(stderr).toContain("pkgx-misc: unknown option for upgrade: -x");
+  });
+
+  test.each(["-h", "--help"])("prints prune help for %s", async (flag) => {
+    const { stdout, stderr, code } = await runCli(["prune", flag]);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).toContain("Usage: pkgx-misc prune [options]");
+    expect(stdout).toContain("-i, --interactive");
+    expect(stdout).toContain("-d, --dry-run");
+    expect(stdout).toContain("--allow-prerelease");
+    expect(stdout).toContain("-h, --help");
+  });
+
+  test("rejects an unknown option for prune", async () => {
+    const { stdout, stderr, code } = await runCli(["prune", "--bogus"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("pkgx-misc: unknown option for prune: --bogus");
+    expect(stderr).toContain("Usage: pkgx-misc prune [options]");
+  });
+
+  test("reports the first unknown option for prune when several are given", async () => {
+    const { stderr, code } = await runCli(["prune", "--bogus", "-i", "--bogus2"]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain("pkgx-misc: unknown option for prune: --bogus");
   });
 });

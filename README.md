@@ -1,6 +1,6 @@
 # pkgx-misc
 
-A small companion CLI for [pkgx](https://pkgx.dev) with `outdated` and `upgrade` commands.
+A small companion CLI for [pkgx](https://pkgx.dev) with `outdated`, `upgrade`, and `prune` commands.
 
 ## Installation
 
@@ -19,6 +19,7 @@ Usage: pkgx-misc <command>
 Commands:
   outdated    List installed packages with a newer version available
   upgrade     Upgrade installed packages to their latest versions
+  prune       Remove older installed versions of packages
 
 Options:
   -h, --help     Show help
@@ -30,6 +31,24 @@ Options:
 ```sh
 pkgx-misc upgrade --interactive
 ```
+
+### Prune old versions
+
+```sh
+pkgx-misc prune
+```
+
+Older installed versions are removed while each project's newest version is
+kept. Version aliases (`v*`, `v<major>`, `v<major>.<minor>`) are updated to
+point at the remaining versions.
+
+Select which packages to prune manually:
+
+```sh
+pkgx-misc prune --interactive
+```
+
+Use `--dry-run` to see what would be removed without deleting anything.
 
 ## Development
 

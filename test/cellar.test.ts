@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   fetchLatestVersion,
   listInstalledPackages,
+  listInstalledProjects,
 } from "../src/lib/cellar.ts";
 import {
   addAlias,
@@ -77,6 +78,34 @@ describe("listInstalledPackages", () => {
   test("returns an empty list when the cellar does not exist", async () => {
     process.env.PKGX_DIR = join(root, "missing");
     expect(await listInstalledPackages()).toEqual([]);
+  });
+});
+
+describe("listInstalledProjects", () => {
+  test("returns every installed version of each project sorted oldest to newest", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0", "1.9.0", "1.10.0"],
+      "zeta.dev": ["0.1.0"],
+      "bar.org/tool": ["2.0.0", "2.0.1"],
+    });
+    await addAlias(cellar, "foo.com", "v*", "v1.10.0");
+    await seedCellar(cellar, { ".hidden/bad": ["1.0.0"] });
+
+    expect(await listInstalledProjects()).toEqual([
+      { project: "bar.org/tool", versions: ["2.0.0", "2.0.1"] },
+      { project: "foo.com", versions: ["1.0.0", "1.9.0", "1.10.0"] },
+      { project: "zeta.dev", versions: ["0.1.0"] },
+    ]);
+  });
+
+  test("sorts build-metadata variants deterministically", async () => {
+    await seedCellar(cellar, {
+      "foo.com": ["1.0.0+b", "1.0.0+a"],
+    });
+
+    expect(await listInstalledProjects()).toEqual([
+      { project: "foo.com", versions: ["1.0.0+a", "1.0.0+b"] },
+    ]);
   });
 });
 
