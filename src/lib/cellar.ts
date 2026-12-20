@@ -135,3 +135,19 @@ function isNotFound(error: unknown): boolean {
     (error as { code?: string }).code === "ENOENT"
   );
 }
+
+/**
+ * Detect an abort caused by `AbortSignal.timeout(...)`. Bun rejects with a
+ * DOMException named "TimeoutError"; Node's fetch rejects with one named
+ * "AbortError". Both mean the timeout fired, and either way the fetch was
+ * aborted by us, not by the network.
+ */
+function isTimeoutError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    ((error as { name?: string }).name === "TimeoutError" ||
+      (error as { name?: string }).name === "AbortError")
+  );
+}
