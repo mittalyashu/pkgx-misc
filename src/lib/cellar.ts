@@ -57,7 +57,11 @@ export async function listInstalledProjects(): Promise<InstalledProject[]> {
       await walk(path);
     }
 
-    if (versions.length > 0) {
+    // The prefix root is not itself a project. Version-shaped directories
+    // directly under it (an anomalous layout or a misconfigured PKGX_DIR)
+    // would otherwise emit a phantom "" project whose versions `prune`
+    // deletes from the prefix root.
+    if (dir !== prefix && versions.length > 0) {
       versions.sort(compareVersionOrder);
       const project = relative(prefix, dir).split(sep).join("/");
       projects.push({ project, versions });
