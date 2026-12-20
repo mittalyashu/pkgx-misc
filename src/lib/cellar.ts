@@ -86,27 +86,45 @@ export async function listInstalledPackages(): Promise<InstalledPackage[]> {
 }
 
 /**
- * Fetch the newest available version of a project from the pkgx dist server.
+ * Abort a stalled inventory fetch after this long. Without a timeout, a
+ * wedged connection hangs `outdated`/`upgrade` forever, which silently
+ * wedges CI jobs.
  */
-export async function fetchLatestVersion(project: string): Promise<string | undefined> {
+const FETCH_TIMEOUT_MS = 30_000;
+
+/**
+ * Fetch the newest available version of a project from the pkgx dist server.
+ * `timeoutMs` overrides the default abort timeout (exposed for tests).
+ */
+export async function fetchLatestVersion(
+  project: string,
+  timeoutMs = FETCH_TIMEOUT_MS,
+): Promise<string | undefined> {
   const distUrl = getDistUrl();
   const platform = getPlatform();
   const arch = getArch();
   const encodedProject = project.split("/").map(encodeURIComponent).join("/");
   const url = `${distUrl}/${encodedProject}/${platform}/${arch}/versions.txt`;
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`failed to fetch inventory for ${project}: HTTP ${response.status}`);
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) {
+      throw new Error(`failed to fetch inventory for ${project}: HTTP ${response.status}`);
+    }
+
+    const text = await response.text();
+    const versions = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    return maxVersion(versions.filter((version) => isValidVersion(version) && isStableVersion(version)));
+  } catch (error) {
+    if (isTimeoutError(error)) {
+      throw new Error(`failed to fetch inventory for ${project}: timed out after ${timeoutMs}ms`);
+    }
+    throw error;
   }
-
-  const text = await response.text();
-  const versions = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  return maxVersion(versions.filter((version) => isValidVersion(version) && isStableVersion(version)));
 }
 
 function isNotFound(error: unknown): boolean {
