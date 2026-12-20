@@ -79,6 +79,18 @@ describe("listInstalledPackages", () => {
     process.env.PKGX_DIR = join(root, "missing");
     expect(await listInstalledPackages()).toEqual([]);
   });
+
+  test("ignores version-shaped directories at the prefix root", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0", "2.0.0"] });
+    // Anomalous layout (e.g. a misconfigured PKGX_DIR): version-shaped dirs
+    // directly under the prefix root are not versions of a phantom "" project.
+    await mkdir(join(cellar, "v1.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v2.0.0"), { recursive: true });
+
+    expect(await listInstalledPackages()).toEqual([
+      { project: "foo.com", version: "2.0.0" },
+    ]);
+  });
 });
 
 describe("listInstalledProjects", () => {
@@ -105,6 +117,19 @@ describe("listInstalledProjects", () => {
 
     expect(await listInstalledProjects()).toEqual([
       { project: "foo.com", versions: ["1.0.0+a", "1.0.0+b"] },
+    ]);
+  });
+
+  test("ignores version-shaped directories at the prefix root", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0", "2.0.0"] });
+    // Anomalous layout (e.g. a misconfigured PKGX_DIR): version-shaped dirs
+    // directly under the prefix root must not emit a phantom "" project.
+    await mkdir(join(cellar, "v1.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v2.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v3.0.0"), { recursive: true });
+
+    expect(await listInstalledProjects()).toEqual([
+      { project: "foo.com", versions: ["1.0.0", "2.0.0"] },
     ]);
   });
 });

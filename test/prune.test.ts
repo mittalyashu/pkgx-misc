@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readdir, readlink } from "node:fs/promises";
+import { mkdir, readdir, readlink } from "node:fs/promises";
 import { join } from "node:path";
 import { findPrunableProjects, pruneProject } from "../src/lib/prune.ts";
 import {
@@ -151,6 +151,23 @@ describe("findPrunableProjects", () => {
         project: "foo.com",
         keep: ["1.0.0+b"],
         prune: ["1.0.0+a"],
+      },
+    ]);
+  });
+
+  test("ignores version-shaped directories at the prefix root", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0", "2.0.0"] });
+    // Anomalous layout (e.g. a misconfigured PKGX_DIR): version-shaped dirs
+    // directly under the prefix root must not surface as a phantom "" project.
+    await mkdir(join(cellar, "v1.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v2.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v3.0.0"), { recursive: true });
+
+    expect(await findPrunableProjects()).toEqual([
+      {
+        project: "foo.com",
+        keep: ["2.0.0"],
+        prune: ["1.0.0"],
       },
     ]);
   });

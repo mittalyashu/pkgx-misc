@@ -179,6 +179,30 @@ describe("pkgx-misc prune", () => {
     expect(stdout.trim()).toBe("No packages to prune.");
   });
 
+  test("leaves version-shaped directories at the prefix root alone", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0", "2.0.0"] });
+    // Anomalous layout (e.g. a misconfigured PKGX_DIR): version-shaped dirs
+    // directly under the prefix root are not project versions and must survive.
+    await mkdir(join(cellar, "v1.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v2.0.0"), { recursive: true });
+    await mkdir(join(cellar, "v3.0.0"), { recursive: true });
+
+    const { stdout, stderr, code } = await runCli(["prune"], env());
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout.trimEnd().split("\n")).toEqual([
+      "pruning foo.com 1.0.0 (keeping 2.0.0)",
+      "pruned foo.com (kept 2.0.0)",
+    ]);
+    expect((await readdir(cellar)).sort()).toEqual([
+      "foo.com",
+      "v1.0.0",
+      "v2.0.0",
+      "v3.0.0",
+    ]);
+  });
+
   test("keeps newest stable alongside newest prerelease by default", async () => {
     await seedCellar(cellar, {
       "foo.com": ["1.0.0", "1.1.0", "2.0.0-beta.1"],
