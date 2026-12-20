@@ -13,6 +13,7 @@ import {
   removeDir,
   seedCellar,
   startDistServer,
+  startStallingServer,
   type DistServer,
 } from "./helpers.ts";
 
@@ -161,5 +162,26 @@ describe("fetchLatestVersion", () => {
     await expect(fetchLatestVersion("missing.dev")).rejects.toThrow(
       "failed to fetch inventory for missing.dev: HTTP 404",
     );
+  });
+
+  test("throws a timeout error when the server stalls", async () => {
+    server = startStallingServer();
+    process.env.PKGX_DIST_URL = server.url;
+
+    await expect(fetchLatestVersion("foo.com", 250)).rejects.toThrow(
+      "failed to fetch inventory for foo.com: timed out after 250ms",
+    );
+    expect(server.requests).toEqual([inventoryPath("foo.com")]);
+  });
+
+  test("passes through non-timeout fetch errors unchanged", async () => {
+    // A refused connection is not an abort: the raw error must surface
+    // instead of being wrapped in a timeout message.
+    server = startDistServer({});
+    process.env.PKGX_DIST_URL = server.url;
+    server.stop();
+    server = undefined;
+
+    await expect(fetchLatestVersion("foo.com", 2_000)).rejects.toThrowError(TypeError);
   });
 });

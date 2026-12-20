@@ -106,6 +106,34 @@ export function startDistServer(inventory: Record<string, string>): DistServer {
 }
 
 /**
+ * Serve requests that never respond, simulating a stalled connection so
+ * fetch timeouts can be exercised offline.
+ */
+export function startStallingServer(): DistServer {
+  const requests: string[] = [];
+
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(request) {
+      const { pathname } = new URL(request.url);
+      requests.push(pathname);
+
+      // Never resolve: only the client's abort timeout can end this.
+      return new Promise<Response>(() => {});
+    },
+  });
+
+  return {
+    url: `http://127.0.0.1:${server.port}`,
+    requests,
+    stop() {
+      server.stop(true);
+    },
+  };
+}
+
+/**
  * Put a fake `pkgx` executable on PATH. It records the arguments it was called
  * with in `$FAKE_PKGX_LOG` and exits with `$FAKE_PKGX_EXIT`.
  */
