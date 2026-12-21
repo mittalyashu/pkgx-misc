@@ -1,8 +1,3 @@
-## Scope
-
-1. `upgrade` — Ensures the latest version of all installed pkgx packages are installed. Older versions are not removed (see mash prune).
-2. `outdated` — Lists all installed pkgx packages that are outdated.
-
 ## Tooling
 
 - Linting and formatting: OXC
