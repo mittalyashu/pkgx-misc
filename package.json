@@ -1,6 +1,6 @@
 {
   "name": "pkgx-misc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "pkgx companion CLI with `ls`, `upgrade`, `outdated`, and `prune` commands",
   "license": "MIT",
   "author": "Yashu Mittal",
@@ -26,11 +26,11 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "pkgx-misc-darwin-arm64": "0.1.0",
-    "pkgx-misc-darwin-x64": "0.1.0",
-    "pkgx-misc-linux-arm64": "0.1.0",
-    "pkgx-misc-linux-x64": "0.1.0",
-    "pkgx-misc-windows-x64": "0.1.0"
+    "pkgx-misc-darwin-arm64": "0.2.0",
+    "pkgx-misc-darwin-x64": "0.2.0",
+    "pkgx-misc-linux-arm64": "0.2.0",
+    "pkgx-misc-linux-x64": "0.2.0",
+    "pkgx-misc-windows-x64": "0.2.0"
   },
   "scripts": {
     "start": "bun src/index.ts",
