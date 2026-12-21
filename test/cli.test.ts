@@ -9,6 +9,7 @@ describe("pkgx-misc", () => {
     expect(code).toBe(1);
     expect(stderr).toBe("");
     expect(stdout).toContain("Usage: pkgx-misc <command>");
+    expect(stdout).toContain("ls");
     expect(stdout).toContain("outdated");
     expect(stdout).toContain("upgrade");
     expect(stdout).toContain("prune");
@@ -39,6 +40,32 @@ describe("pkgx-misc", () => {
     expect(stdout).toBe("");
     expect(stderr).toContain("pkgx-misc: unknown command: nope");
     expect(stderr).toContain("Usage: pkgx-misc <command>");
+  });
+
+  test.each(["-h", "--help"])("prints ls help for %s", async (flag) => {
+    const { stdout, stderr, code } = await runCli(["ls", flag]);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).toContain("Usage: pkgx-misc ls");
+    expect(stdout).toContain("List every installed version of each package.");
+    expect(stdout).toContain("-h, --help");
+  });
+
+  test("rejects an unknown option for ls", async () => {
+    const { stdout, stderr, code } = await runCli(["ls", "--bogus"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("pkgx-misc: unknown option for ls: --bogus");
+    expect(stderr).toContain("Usage: pkgx-misc ls");
+  });
+
+  test("reports the first unknown option for ls when several are given", async () => {
+    const { stderr, code } = await runCli(["ls", "foo", "--bogus"]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain("pkgx-misc: unknown option for ls: foo");
   });
 
   test.each(["-h", "--help"])("prints outdated help for %s", async (flag) => {
