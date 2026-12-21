@@ -5,14 +5,14 @@
 **The housekeeping commands for [pkgx](https://pkgx.dev).**
 
 `pkgx` makes it easy to *run* your tools; `pkgx-misc` keeps them current. It adds the
-three commands every package manager eventually needs:
-**`outdated`**, **`upgrade`**, and **`prune`**. One small binary, no config, no ceremony.
+commands every package manager eventually needs:
+**`ls`**, **`outdated`**, **`upgrade`**, and **`prune`**. One small binary, no config, no ceremony.
 
 [![npm version](https://img.shields.io/npm/v/pkgx-misc.svg)](https://www.npmjs.com/package/pkgx-misc)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-000)](#install)
 
-[Install](#install) · [The three commands](#the-three-commands) · [A tour](#a-tour) · [Development](#development)
+[Install](#install) · [The commands](#the-commands) · [A tour](#a-tour) · [Development](#development)
 
 </div>
 
@@ -24,18 +24,20 @@ to know which of them are outdated.
 
 `pkgx-misc` is the missing maintenance half:
 
+- **`ls`** — see every version installed in the cellar.
 - **`outdated`** — see everything you have that's behind, in one table.
 - **`upgrade`** — pull every outdated package to its latest version.
 - **`prune`** — delete the old versions that pile up, and repair the version
   aliases (`v*`, `v20`, …) while it's at it.
 
-No shell scripts, no `for pkg in $(pkgx ls)` incantations. Just three commands that do
+No shell scripts, no `for pkg in $(pkgx ls)` incantations. Just four commands that do
 one thing each.
 
-## The three commands
+## The commands
 
 | Command | What it does | Options |
 |---|---|---|
+| `pkgx-misc ls` | Lists every installed version of each package (`PROJECT VERSION`) | — |
 | `pkgx-misc outdated` | Lists installed packages with a newer version available (`PROJECT CURRENT LATEST`) | — |
 | `pkgx-misc upgrade` | Upgrades every outdated package to its latest version | `-i, --interactive` |
 | `pkgx-misc prune` | Removes old installed versions, keeping each project's newest, and repairs version aliases | `-i, --interactive`, `-d, --dry-run`, `--allow-prerelease` |
@@ -43,6 +45,23 @@ one thing each.
 That's the whole surface. If a feature isn't here, it's on the [issue tracker](https://github.com/mittalyashu/pkgx-misc/issues).
 
 ## A tour
+
+### See what's installed
+
+```sh
+pkgx-misc ls
+```
+
+```text
+PROJECT                 VERSION
+bun                     1.2.4
+github.com/nodejs/node  20.11.0
+github.com/nodejs/node  22.3.0
+shellcheck              0.9.0
+```
+
+Every version still in the cellar, old and new. Version aliases (`v*`, `v20`, …)
+are not listed — only the real installs.
 
 ### See what's stale
 
@@ -98,7 +117,7 @@ Windows (x64).
 
 Requirements:
 
-- **[pkgx](https://pkgx.dev)** in your `PATH` (needed for `upgrade`; `outdated` and
+- **[pkgx](https://pkgx.dev)** in your `PATH` (needed for `upgrade`; `ls`, `outdated`, and
   `prune` read the cellar directly).
 - That's it.
 
