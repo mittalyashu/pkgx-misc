@@ -174,14 +174,39 @@ describe("fetchLatestVersion", () => {
     expect(server.requests).toEqual([inventoryPath("foo.com")]);
   });
 
-  test("passes through non-timeout fetch errors unchanged", async () => {
-    // A refused connection is not an abort: the raw error must surface
-    // instead of being wrapped in a timeout message.
+  test("wraps non-timeout fetch errors with the project name", async () => {
+    // A refused connection is not an abort: it must not be mislabeled as a
+    // timeout, but it still needs project context -- the raw fetch error
+    // alone (e.g. a bare "fetch failed") is unattributable when several
+    // inventory fetches run concurrently.
     server = startDistServer({});
     process.env.PKGX_DIST_URL = server.url;
     server.stop();
     server = undefined;
 
-    await expect(fetchLatestVersion("foo.com", 2_000)).rejects.toThrowError(TypeError);
+    const error = await fetchLatestVersion("foo.com", 2_000).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message.startsWith("failed to fetch inventory for foo.com: ")).toBe(true);
+    expect(message).not.toContain("timed out");
+    expect(message).not.toBe("failed to fetch inventory for foo.com: fetch failed");
+  });
+
+  test("surfaces the cause when a fetch error nests the underlying reason", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (() => {
+      throw new TypeError("fetch failed", {
+        cause: new Error("connect ECONNREFUSED 127.0.0.1:443"),
+      });
+    }) as unknown as typeof fetch;
+
+    try {
+      await expect(fetchLatestVersion("foo.com", 2_000)).rejects.toThrow(
+        "failed to fetch inventory for foo.com: fetch failed: connect ECONNREFUSED 127.0.0.1:443",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

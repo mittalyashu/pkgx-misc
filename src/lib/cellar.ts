@@ -123,8 +123,37 @@ export async function fetchLatestVersion(
     if (isTimeoutError(error)) {
       throw new Error(`failed to fetch inventory for ${project}: timed out after ${timeoutMs}ms`);
     }
-    throw error;
+    // The HTTP error thrown above already carries the project name.
+    if (
+      error instanceof Error &&
+      error.message.startsWith(`failed to fetch inventory for ${project}:`)
+    ) {
+      throw error;
+    }
+    throw new Error(`failed to fetch inventory for ${project}: ${errorDetail(error)}`, {
+      cause: error,
+    });
   }
+}
+
+/**
+ * Describe a fetch failure, surfacing the underlying reason when the runtime
+ * nests it on `cause` (undici reports a bare "fetch failed" with the real
+ * error, e.g. ECONNREFUSED, underneath). Bun's messages are already
+ * descriptive and carry no cause, so they pass through unchanged.
+ */
+function errorDetail(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+
+  const causeMessage =
+    error.cause instanceof Error
+      ? error.cause.message
+      : typeof error.cause === "string"
+        ? error.cause
+        : "";
+  if (!causeMessage) return error.message;
+  if (!error.message) return causeMessage;
+  return error.message.includes(causeMessage) ? error.message : `${error.message}: ${causeMessage}`;
 }
 
 function isNotFound(error: unknown): boolean {

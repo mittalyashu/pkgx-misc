@@ -92,6 +92,27 @@ describe("findOutdatedPackages", () => {
     ]);
   });
 
+  test("attributes network errors to their project", async () => {
+    await seedCellar(cellar, { "foo.com": ["1.0.0"], "bar.org": ["1.0.0"] });
+
+    server = startDistServer({});
+    process.env.PKGX_DIST_URL = server.url;
+    server.stop();
+    server = undefined;
+
+    const { packages, errors } = await findOutdatedPackages();
+
+    expect(packages).toEqual([]);
+    expect(errors).toHaveLength(2);
+    // Sorted, and each warning names its project instead of repeating a
+    // bare "fetch failed" that cannot be told apart.
+    expect(errors[0].startsWith("failed to fetch inventory for bar.org: ")).toBe(true);
+    expect(errors[1].startsWith("failed to fetch inventory for foo.com: ")).toBe(true);
+    for (const error of errors) {
+      expect(error).not.toBe("fetch failed");
+    }
+  });
+
   test("checks every package when there are more than the concurrency limit", async () => {
     const projects: Record<string, string[]> = {};
     const inventory: Record<string, string> = {};
