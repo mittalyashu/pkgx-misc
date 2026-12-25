@@ -6,7 +6,7 @@
 
 `pkgx` makes it easy to *run* your tools; `pkgx-misc` keeps them current. It adds the
 commands every package manager eventually needs:
-**`ls`**, **`outdated`**, **`upgrade`**, and **`prune`**. One small binary, no config, no ceremony.
+**`ls`**, **`outdated`**, **`upgrade`**, **`prune`**, and **`remove`**. One small binary, no config, no ceremony.
 
 [![npm version](https://img.shields.io/npm/v/pkgx-misc.svg)](https://www.npmjs.com/package/pkgx-misc)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -29,8 +29,10 @@ to know which of them are outdated.
 - **`upgrade`** — pull every outdated package to its latest version.
 - **`prune`** — delete the old versions that pile up, and repair the version
   aliases (`v*`, `v20`, …) while it's at it.
+- **`remove`** — remove a project entirely, every version and alias, and reclaim
+  its cellar space.
 
-No shell scripts, no `for pkg in $(pkgx ls)` incantations. Just four commands that do
+No shell scripts, no `for pkg in $(pkgx ls)` incantations. Just five commands that do
 one thing each.
 
 ## The commands
@@ -41,6 +43,7 @@ one thing each.
 | `pkgx-misc outdated` | Lists installed packages with a newer version available (`PROJECT CURRENT LATEST`) | — |
 | `pkgx-misc upgrade` | Upgrades every outdated package to its latest version | `-i, --interactive` |
 | `pkgx-misc prune` | Removes old installed versions, keeping each project's newest, and repairs version aliases | `-i, --interactive`, `-d, --dry-run`, `--allow-prerelease` |
+| `pkgx-misc remove <project>...` | Removes every installed version and version alias of the given projects | `-i, --interactive`, `-d, --dry-run` |
 
 That's the whole surface. If a feature isn't here, it's on the [issue tracker](https://github.com/mittalyashu/pkgx-misc/issues).
 
@@ -105,6 +108,21 @@ prerelease policy your way? `--allow-prerelease`.) Version aliases (`v*`, `v<maj
 `v<major>.<minor>`) are updated to point at what remains, so `pkgx use node@v20`
 keeps working.
 
+### Remove a project entirely
+
+`prune` keeps the newest version. When you want the whole project gone from the
+cellar:
+
+```sh
+pkgx-misc remove node --dry-run  # show what would go, delete nothing
+pkgx-misc remove node            # remove every version and alias
+pkgx-misc remove github.com/foo/bar
+pkgx-misc remove --interactive   # pick projects from your cellar
+```
+
+Nested projects such as `github.com/foo/bar` work too. Empty parent directories are
+cleaned up, while parents holding other projects are left alone.
+
 ## Install
 
 ```sh
@@ -117,8 +135,8 @@ Windows (x64).
 
 Requirements:
 
-- **[pkgx](https://pkgx.dev)** in your `PATH` (needed for `upgrade`; `ls`, `outdated`, and
-  `prune` read the cellar directly).
+- **[pkgx](https://pkgx.dev)** in your `PATH` (needed for `upgrade`; `ls`, `outdated`,
+  `prune`, and `remove` read the cellar directly).
 - That's it.
 
 ## Development
