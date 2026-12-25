@@ -31,7 +31,13 @@ export async function findOutdatedPackages(): Promise<OutdatedResult> {
       } satisfies OutdatedPackage;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      errors.push(message);
+      // Fetch failures already name the project (see fetchLatestVersion);
+      // attribute anything else so concurrent warnings stay attributable.
+      errors.push(
+        message.startsWith(`failed to fetch inventory for ${pkg.project}:`)
+          ? message
+          : `${pkg.project}: ${message}`,
+      );
       return undefined;
     }
   });
