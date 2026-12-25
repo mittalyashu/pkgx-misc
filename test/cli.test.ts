@@ -13,6 +13,7 @@ describe("pkgx-misc", () => {
     expect(stdout).toContain("outdated");
     expect(stdout).toContain("upgrade");
     expect(stdout).toContain("prune");
+    expect(stdout).toContain("remove");
     expect(stdout).toContain("-h, --help");
     expect(stdout).toContain("-v, --version");
   });
@@ -128,5 +129,25 @@ describe("pkgx-misc", () => {
 
     expect(code).toBe(1);
     expect(stderr).toContain("pkgx-misc: unknown option for prune: --bogus");
+  });
+
+  test.each(["-h", "--help"])("prints remove help for %s", async (flag) => {
+    const { stdout, stderr, code } = await runCli(["remove", flag]);
+
+    expect(code).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).toContain("Usage: pkgx-misc remove [options] <project>...");
+    expect(stdout).toContain("-i, --interactive");
+    expect(stdout).toContain("-d, --dry-run");
+    expect(stdout).toContain("-h, --help");
+  });
+
+  test("rejects an unknown option for remove", async () => {
+    const { stdout, stderr, code } = await runCli(["remove", "--bogus"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("pkgx-misc: unknown option for remove: --bogus");
+    expect(stderr).toContain("Usage: pkgx-misc remove [options] <project>...");
   });
 });
