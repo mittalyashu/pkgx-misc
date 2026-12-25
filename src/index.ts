@@ -3,7 +3,9 @@
 import { runLs } from "./commands/ls.ts";
 import { runOutdated } from "./commands/outdated.ts";
 import { runPrune } from "./commands/prune.ts";
+import { runRemove } from "./commands/remove.ts";
 import { runUpgrade } from "./commands/upgrade.ts";
+import { isValidProjectName } from "./lib/remove.ts";
 import pkg from "../package.json";
 
 const HELP = `Usage: pkgx-misc <command>
@@ -13,6 +15,7 @@ Commands:
   outdated    List installed packages with a newer version available
   upgrade     Upgrade installed packages to their latest versions
   prune       Remove older installed versions of packages
+  remove      Remove all installed versions of packages
 
 Options:
   -h, --help     Show help
@@ -47,6 +50,16 @@ Options:
   -d, --dry-run           Show what would be pruned without deleting anything
       --allow-prerelease  Also prune stable versions when the newest version is a prerelease
   -h, --help              Show help
+`;
+
+const REMOVE_HELP = `Usage: pkgx-misc remove [options] <project>...
+
+Remove all installed versions and version aliases of the given projects.
+
+Options:
+  -i, --interactive  Select projects to remove interactively
+  -d, --dry-run      Show what would be removed without deleting anything
+  -h, --help         Show help
 `;
 
 async function main(args: string[]): Promise<number> {
@@ -125,6 +138,52 @@ async function main(args: string[]): Promise<number> {
         dryRun: rest.includes("-d") || rest.includes("--dry-run"),
         allowPrerelease: rest.includes("--allow-prerelease"),
       });
+    }
+    case "remove": {
+      if (rest.includes("-h") || rest.includes("--help")) {
+        console.log(REMOVE_HELP.trimEnd());
+        return 0;
+      }
+
+      const projects: string[] = [];
+      let interactive = false;
+      let dryRun = false;
+
+      for (const arg of rest) {
+        if (arg === "-i" || arg === "--interactive") {
+          interactive = true;
+        } else if (arg === "-d" || arg === "--dry-run") {
+          dryRun = true;
+        } else if (arg.startsWith("-")) {
+          console.error(`pkgx-misc: unknown option for remove: ${arg}`);
+          console.error(REMOVE_HELP.trimEnd());
+          return 1;
+        } else {
+          projects.push(arg);
+        }
+      }
+
+      if (projects.length > 0 && interactive) {
+        console.error("pkgx-misc: cannot specify projects with --interactive");
+        console.error(REMOVE_HELP.trimEnd());
+        return 1;
+      }
+
+      if (projects.length === 0 && !interactive) {
+        console.error("pkgx-misc: missing project for remove");
+        console.error(REMOVE_HELP.trimEnd());
+        return 1;
+      }
+
+      for (const project of projects) {
+        if (!isValidProjectName(project)) {
+          console.error(`pkgx-misc: invalid project for remove: ${project}`);
+          console.error(REMOVE_HELP.trimEnd());
+          return 1;
+        }
+      }
+
+      return await runRemove({ projects, interactive, dryRun });
     }
     default:
       console.error(`pkgx-misc: unknown command: ${command}`);
