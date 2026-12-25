@@ -77,6 +77,22 @@ describe("pkgx-misc", () => {
     expect(stdout.trim()).toBe("Usage: pkgx-misc outdated");
   });
 
+  test("rejects an unknown option for outdated", async () => {
+    const { stdout, stderr, code } = await runCli(["outdated", "--allow-prerelease"]);
+
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("pkgx-misc: unknown option for outdated: --allow-prerelease");
+    expect(stderr).toContain("Usage: pkgx-misc outdated");
+  });
+
+  test("reports the first unknown option for outdated when several are given", async () => {
+    const { stderr, code } = await runCli(["outdated", "foo", "--bogus"]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain("pkgx-misc: unknown option for outdated: foo");
+  });
+
   test.each(["-h", "--help"])("prints upgrade help for %s", async (flag) => {
     const { stdout, stderr, code } = await runCli(["upgrade", flag]);
 

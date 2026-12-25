@@ -95,6 +95,13 @@ async function main(args: string[]): Promise<number> {
         console.log("Usage: pkgx-misc outdated");
         return 0;
       }
+
+      if (rest.length > 0) {
+        console.error(`pkgx-misc: unknown option for outdated: ${rest[0]}`);
+        console.error("Usage: pkgx-misc outdated");
+        return 1;
+      }
+
       return await runOutdated();
     }
     case "upgrade": {
